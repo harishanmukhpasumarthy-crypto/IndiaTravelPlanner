@@ -1,0 +1,53 @@
+// prisma/schema.prisma
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model State {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  description String       @db.Text
+  attractions Attraction[]
+}
+
+model Attraction {
+  id          Int                   @id @default(autoincrement())
+  name        String
+  description String                @db.Text
+  latitude    Float
+  longitude   Float
+  category    String                // 'Nature', 'Historical', 'Spiritual', 'Adventure', 'Beach'
+  budget      Float                 // Average estimated budget in INR
+  imageUrl    String                @db.Text
+  bestTime    String                // Best time to visit (e.g. "Oct - Mar")
+  stateId     Int
+  state       State                 @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  itineraries ItineraryAttraction[]
+}
+
+model Itinerary {
+  id          Int                   @id @default(autoincrement())
+  title       String                // e.g., "Trip to Karnataka"
+  days        Int
+  budget      Float                 // Target budget in INR
+  createdAt   DateTime              @default(now())
+  attractions ItineraryAttraction[]
+}
+
+model ItineraryAttraction {
+  id           Int        @id @default(autoincrement())
+  itineraryId  Int
+  attractionId Int
+  dayNumber    Int        // Which day of the trip (1, 2, 3, etc.)
+  itinerary    Itinerary  @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  attraction   Attraction @relation(fields: [attractionId], references: [id], onDelete: Cascade)
+
+  // Ensure an attraction isn't added multiple times to the exact same day in an itinerary
+  @@unique([itineraryId, attractionId, dayNumber])
+}
